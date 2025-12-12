@@ -26,7 +26,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <nav className={`w-full md:w-64 bg-fifa-card border-b md:border-r border-gray-700 flex flex-col p-4 z-50 transition-all ${isTournamentPage ? 'hidden md:flex' : 'flex'}`}>
           <div className="mb-8 flex items-center space-x-2">
             <div className="w-8 h-8 bg-gradient-to-tr from-fifa-accent to-fifa-purple rounded-full shadow-lg shadow-blue-500/20"></div>
-            <h1 className="text-2xl font-display font-bold tracking-tighter">PRO MANAGER</h1>
+            <h1 className="text-xl font-display font-bold tracking-tighter">FIFA TOURNAMENT</h1>
           </div>
 
           <div className="flex flex-col space-y-2 flex-grow">

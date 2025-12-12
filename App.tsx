@@ -25,7 +25,7 @@ const App = () => {
     return (
       <div className="min-h-screen bg-fifa-dark flex flex-col items-center justify-center">
          <div className="w-16 h-16 border-4 border-fifa-accent border-t-transparent rounded-full animate-spin mb-4 shadow-[0_0_15px_rgba(56,189,248,0.5)]"></div>
-         <h1 className="text-2xl font-display font-bold text-white tracking-widest animate-pulse">PRO MANAGER</h1>
+         <h1 className="text-2xl font-display font-bold text-white tracking-widest animate-pulse">FIFA TOURNAMENT</h1>
          <p className="text-gray-500 text-sm mt-2">Veriler Yükleniyor...</p>
       </div>
     );

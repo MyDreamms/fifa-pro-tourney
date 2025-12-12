@@ -165,29 +165,43 @@ export const teamService = {
 
 // --- Tournament Logic Services ---
 export const tournamentService = {
-  create: async (name: string, participantIds: string[]) => {
+  create: async (name: string, participantIds: string[], firstWeekByeId?: string) => {
     if (participantIds.length !== 5) throw new Error('Tam olarak 5 oyuncu seçilmelidir.');
     
-    const matches: Match[] = [];
-    const ids = participantIds;
+    let ids = [...participantIds];
 
-    // Hafta 1
+    if (firstWeekByeId) {
+        // If a specific bye player is selected, move them to the end (index 4)
+        // Because the schedule generation logic for Week 1 (see below) uses indices 0,1,2,3 for matches.
+        const byeIndex = ids.indexOf(firstWeekByeId);
+        if (byeIndex !== -1) {
+            ids.splice(byeIndex, 1);
+            ids.push(firstWeekByeId);
+        }
+    } else {
+        // If no bye player is selected, shuffle the array to ensure randomness
+        ids = ids.sort(() => Math.random() - 0.5);
+    }
+    
+    const matches: Match[] = [];
+
+    // Hafta 1 (Uses 0, 1, 2, 3 -> 4 is Bye)
     matches.push({ id: `m_1_1`, week: 1, homePlayerId: ids[0], awayPlayerId: ids[1], isPlayed: false, platform: 'PS4' });
     matches.push({ id: `m_1_2`, week: 1, homePlayerId: ids[2], awayPlayerId: ids[3], isPlayed: false, platform: 'PS5' }); 
     
-    // Hafta 2
+    // Hafta 2 (Uses 0, 2, 1, 4 -> 3 is Bye)
     matches.push({ id: `m_2_1`, week: 2, homePlayerId: ids[0], awayPlayerId: ids[2], isPlayed: false, platform: 'PS4' });
     matches.push({ id: `m_2_2`, week: 2, homePlayerId: ids[1], awayPlayerId: ids[4], isPlayed: false, platform: 'PS5' }); 
     
-    // Hafta 3
+    // Hafta 3 (Uses 0, 3, 2, 4 -> 1 is Bye)
     matches.push({ id: `m_3_1`, week: 3, homePlayerId: ids[0], awayPlayerId: ids[3], isPlayed: false, platform: 'PS4' });
     matches.push({ id: `m_3_2`, week: 3, homePlayerId: ids[2], awayPlayerId: ids[4], isPlayed: false, platform: 'PS5' }); 
     
-    // Hafta 4
+    // Hafta 4 (Uses 0, 4, 1, 3 -> 2 is Bye)
     matches.push({ id: `m_4_1`, week: 4, homePlayerId: ids[0], awayPlayerId: ids[4], isPlayed: false, platform: 'PS4' });
     matches.push({ id: `m_4_2`, week: 4, homePlayerId: ids[1], awayPlayerId: ids[3], isPlayed: false, platform: 'PS5' }); 
     
-    // Hafta 5
+    // Hafta 5 (Uses 1, 2, 3, 4 -> 0 is Bye)
     matches.push({ id: `m_5_1`, week: 5, homePlayerId: ids[1], awayPlayerId: ids[2], isPlayed: false, platform: 'PS4' });
     matches.push({ id: `m_5_2`, week: 5, homePlayerId: ids[3], awayPlayerId: ids[4], isPlayed: false, platform: 'PS5' }); 
 
@@ -208,10 +222,10 @@ export const tournamentService = {
       id: 'tourney_' + Date.now(),
       name,
       status: 'active',
-      participantIds,
+      participantIds: ids, // Store the shuffled/ordered IDs
       currentWeek: 1,
       matches,
-      teamHistory: participantIds.reduce((acc, pid) => ({...acc, [pid]: []}), {}),
+      teamHistory: ids.reduce((acc, pid) => ({...acc, [pid]: []}), {}),
       createdAt: new Date().toISOString()
     };
 

@@ -410,6 +410,7 @@ export const Dashboard = () => {
 const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tournamentCount: number }) => {
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [availableUsers, setAvailableUsers] = useState<User[]>([]);
+  const [byePlayerId, setByePlayerId] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -421,6 +422,7 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
   const toggleUser = (id: string) => {
     if (selectedUsers.includes(id)) {
       setSelectedUsers(selectedUsers.filter(u => u !== id));
+      if(byePlayerId === id) setByePlayerId(""); // Reset if removed
     } else {
       if (selectedUsers.length < 5) {
         setSelectedUsers([...selectedUsers, id]);
@@ -435,7 +437,7 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
     const autoName = `${tournamentCount + 1}. Sezon`;
     
     try {
-      await tournamentService.create(autoName, selectedUsers);
+      await tournamentService.create(autoName, selectedUsers, byePlayerId || undefined);
       onClose();
     } catch (e: any) {
       alert(e.message);
@@ -443,6 +445,8 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
       setLoading(false);
     }
   };
+
+  const selectedUserObjects = availableUsers.filter(u => selectedUsers.includes(u.id));
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -469,6 +473,24 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
             </div>
             {availableUsers.length < 5 && <p className="text-red-400 text-xs mt-2 bg-red-900/20 p-2 rounded">Yeterli kullanıcı yok. Farklı tarayıcılardan kayıt olun.</p>}
           </div>
+
+          {/* Bay Geçme Opsiyonu */}
+          {selectedUsers.length === 5 && (
+              <div className="animate-in slide-in-from-top-2">
+                  <label className="block text-gray-400 text-xs uppercase font-bold mb-2">1. Hafta Bay Geçecek Kişi (Opsiyonel)</label>
+                  <select 
+                    value={byePlayerId} 
+                    onChange={(e) => setByePlayerId(e.target.value)}
+                    className="w-full bg-fifa-dark border border-gray-600 rounded p-3 text-white focus:border-fifa-accent outline-none"
+                  >
+                      <option value="">Rastgele Seçilsin</option>
+                      {selectedUserObjects.map(u => (
+                          <option key={u.id} value={u.id}>{u.username}</option>
+                      ))}
+                  </select>
+                  <p className="text-[10px] text-gray-500 mt-1">Seçim yapmazsanız sistem rastgele bir oyuncuyu bay geçer.</p>
+              </div>
+          )}
         </div>
         <div className="p-6 border-t border-gray-700 flex justify-end space-x-3 bg-fifa-dark/30">
           <button onClick={onClose} className="px-4 py-2 text-gray-400 hover:text-white transition">İptal</button>
