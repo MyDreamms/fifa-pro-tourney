@@ -280,7 +280,7 @@ export const TournamentDetail = () => {
         </div>
         
         {/* Action Buttons */}
-        <div className="flex space-x-3">
+        <div className="flex flex-wrap gap-2 justify-center md:justify-end">
           {!isCurrentWeekDrawDone && tournament.status === 'active' && activeTab === 'arena' && (
              <button onClick={handleDraw} className="bg-fifa-purple hover:bg-purple-500 text-white font-bold px-4 py-2 md:px-6 md:py-3 rounded shadow-lg shadow-purple-500/30 animate-pulse text-sm md:text-base flex items-center">
                 <span className="text-xl mr-2">🎰</span> Kura Çek
@@ -348,6 +348,8 @@ export const TournamentDetail = () => {
                             <th className="p-2 text-center">G</th>
                             <th className="p-2 text-center">B</th>
                             <th className="p-2 text-center">M</th>
+                            <th className="p-2 text-center text-blue-400">A</th>
+                            <th className="p-2 text-center text-orange-400">Y</th>
                             <th className="p-2 text-center">Av</th>
                             <th className="p-2 text-center text-yellow-500">Ort. Güç</th>
                             <th className="p-2 text-center text-white bg-white/5">P</th>
@@ -366,6 +368,8 @@ export const TournamentDetail = () => {
                                 <td className="p-2 text-center text-green-400">{row.won}</td>
                                 <td className="p-2 text-center text-gray-400">{row.drawn}</td>
                                 <td className="p-2 text-center text-red-400">{row.lost}</td>
+                                <td className="p-2 text-center font-bold text-blue-400/80">{row.gf}</td>
+                                <td className="p-2 text-center font-bold text-orange-400/80">{row.ga}</td>
                                 <td className="p-2 text-center font-mono">{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
                                 <td className="p-2 text-center font-bold text-yellow-500/80">{row.avgRating}</td>
                                 <td className="p-2 text-center font-bold text-fifa-accent text-base bg-white/5">{row.points}</td>

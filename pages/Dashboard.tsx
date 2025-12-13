@@ -31,6 +31,20 @@ export const Dashboard = () => {
     };
   }, []);
 
+  const handleDeleteTournament = async (e: React.MouseEvent, tId: string) => {
+      e.preventDefault();
+      e.stopPropagation(); 
+      
+      if(window.confirm("Bu turnuvayı ve tüm verilerini kalıcı olarak silmek istediğinize emin misiniz?")) {
+          try {
+              await tournamentService.deleteTournament(tId);
+          } catch (error) {
+              console.error(error);
+              alert("Silme işlemi sırasında bir hata oluştu.");
+          }
+      }
+  };
+
   const statsData = useMemo(() => {
     if (users.length === 0) return null;
 
@@ -218,6 +232,8 @@ export const Dashboard = () => {
                               <th className="p-3 text-center text-green-400">G</th>
                               <th className="p-3 text-center text-gray-400">B</th>
                               <th className="p-3 text-center text-red-400">M</th>
+                              <th className="p-3 text-center text-blue-400">A</th>
+                              <th className="p-3 text-center text-orange-400">Y</th>
                               <th className="p-3 text-center">Av</th>
                               <th className="p-3 text-center text-yellow-500">Ort. Güç</th>
                               <th className="p-3 text-center text-fifa-accent font-bold text-sm">P</th>
@@ -244,6 +260,8 @@ export const Dashboard = () => {
                                       <td className="p-3 text-center text-green-400/80">{row.won}</td>
                                       <td className="p-3 text-center text-gray-400/80">{row.drawn}</td>
                                       <td className="p-3 text-center text-red-400/80">{row.lost}</td>
+                                      <td className="p-3 text-center font-bold text-blue-400/80">{row.gf}</td>
+                                      <td className="p-3 text-center font-bold text-orange-400/80">{row.ga}</td>
                                       <td className="p-3 text-center font-mono">{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
                                       <td className="p-3 text-center font-bold text-yellow-500/80">{row.avgRating}</td>
                                       <td className="p-3 text-center font-bold text-lg text-fifa-accent bg-fifa-dark/30">{row.pts}</td>
@@ -280,8 +298,8 @@ export const Dashboard = () => {
                                 </div>
                             </div>
                             
-                            {/* Stats Grid */}
-                            <div className="grid grid-cols-6 gap-1 bg-gray-900/50 p-2 rounded-lg text-center">
+                            {/* Stats Grid - 4 Columns, 2 Rows */}
+                            <div className="grid grid-cols-4 gap-2 bg-gray-900/50 p-2 rounded-lg text-center">
                                 <div>
                                     <div className="text-[9px] text-gray-500">O</div>
                                     <div className="text-sm font-bold">{row.played}</div>
@@ -297,6 +315,15 @@ export const Dashboard = () => {
                                 <div>
                                     <div className="text-[9px] text-gray-500">M</div>
                                     <div className="text-sm font-bold text-red-400">{row.lost}</div>
+                                </div>
+                                {/* Row 2 */}
+                                <div>
+                                    <div className="text-[9px] text-gray-500">A</div>
+                                    <div className="text-sm font-bold text-blue-400">{row.gf}</div>
+                                </div>
+                                <div>
+                                    <div className="text-[9px] text-gray-500">Y</div>
+                                    <div className="text-sm font-bold text-orange-400">{row.ga}</div>
                                 </div>
                                 <div>
                                     <div className="text-[9px] text-gray-500">Av</div>
@@ -375,8 +402,18 @@ export const Dashboard = () => {
                       </div>
                   )}
                   {tournaments.filter(t => t.status === 'active').map(t => (
-                      <div key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} className="bg-fifa-card p-3 rounded-lg border border-gray-700 cursor-pointer hover:border-fifa-accent transition group shadow-md">
-                          <div className="flex justify-between items-center mb-1">
+                      <div key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} className="bg-fifa-card p-3 rounded-lg border border-gray-700 cursor-pointer hover:border-fifa-accent transition group shadow-md relative">
+                          <button 
+                              onClick={(e) => handleDeleteTournament(e, t.id)}
+                              className="absolute top-2 right-2 bg-gray-800 hover:bg-red-600 text-gray-400 hover:text-white p-1.5 rounded-full transition z-20 shadow-sm"
+                              title="Turnuvayı Sil"
+                          >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                          </button>
+
+                          <div className="flex justify-between items-center mb-1 pr-8">
                               <span className="font-bold text-white text-sm group-hover:text-fifa-accent transition">{t.name}</span>
                               <span className="text-[10px] uppercase font-bold bg-green-900/50 text-green-300 px-2 py-0.5 rounded border border-green-500/30">{t.currentWeek}. Hafta</span>
                           </div>
@@ -391,10 +428,21 @@ export const Dashboard = () => {
                <div className="space-y-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                   {tournaments.filter(t => t.status === 'completed').length === 0 && <p className="text-gray-600 text-xs italic">Müze boş.</p>}
                   {tournaments.filter(t => t.status === 'completed').map(t => (
-                      <div key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} className="bg-fifa-card p-2 rounded border border-gray-700 flex justify-between items-center opacity-70 hover:opacity-100 cursor-pointer transition">
+                      <div key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} className="bg-fifa-card p-2 rounded border border-gray-700 flex justify-between items-center opacity-70 hover:opacity-100 cursor-pointer transition relative group">
                           <span className="text-xs text-gray-300 truncate w-32">{t.name}</span>
-                          <div className="flex items-center text-yellow-500 text-[10px] font-bold bg-yellow-900/10 px-2 py-1 rounded">
-                             <span className="mr-1">🥇</span> {getUser(t.championId || '')?.username || '?'}
+                          <div className="flex items-center space-x-2">
+                               <div className="flex items-center text-yellow-500 text-[10px] font-bold bg-yellow-900/10 px-2 py-1 rounded">
+                                  <span className="mr-1">🥇</span> {getUser(t.championId || '')?.username || '?'}
+                               </div>
+                               <button 
+                                      onClick={(e) => handleDeleteTournament(e, t.id)}
+                                      className="text-gray-600 hover:text-red-400 p-1 rounded hover:bg-red-900/20 transition z-20"
+                                      title="Turnuvayı Sil"
+                                  >
+                                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                               </button>
                           </div>
                       </div>
                   ))}

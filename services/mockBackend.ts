@@ -260,8 +260,6 @@ export const tournamentService = {
       return false;
     };
 
-    const getStatsTotal = (tm: Team) => tm.att + tm.mid + tm.def;
-
     const currentRoundSelectedTeams: number[] = [];
 
     weeklyMatches.forEach(match => {
@@ -275,21 +273,14 @@ export const tournamentService = {
       
       const homeTeam = availableHome[Math.floor(Math.random() * availableHome.length)];
       currentRoundSelectedTeams.push(homeTeam.id);
-      const homeTotal = getStatsTotal(homeTeam);
 
-      // Deplasman Kura (Toplam Reyting Farkı <= 15)
+      // Deplasman Kura - ARTIK RASTGELE (NO RATING RESTRICTION)
+      // Sadece kullanılmamış olması yeterli
       const availableAway = teamsPool.filter(tm => !isTeamUsedGlobal(tm.id, currentRoundSelectedTeams));
       
-      // Filtreleme: HomeTotal ile AwayTotal arasındaki fark 15 veya daha az olmalı
-      const balancedAway = availableAway.filter(tm => Math.abs(getStatsTotal(tm) - homeTotal) <= 15);
-      
-      let awayTeam: Team;
-      if (balancedAway.length > 0) {
-        awayTeam = balancedAway[Math.floor(Math.random() * balancedAway.length)];
-      } else {
-        // Eğer uygun denge yoksa, kalanlardan rastgele seç (mecburiyet)
-        awayTeam = availableAway[Math.floor(Math.random() * availableAway.length)];
-      }
+      if (availableAway.length === 0) return; // Should not happen given enough teams
+
+      const awayTeam = availableAway[Math.floor(Math.random() * availableAway.length)];
       currentRoundSelectedTeams.push(awayTeam.id);
 
       const matchIndex = matches.findIndex(m => m.id === match.id);
@@ -399,5 +390,9 @@ export const tournamentService = {
 
         await updateDoc(userRef, { stats: newStats });
     }
+  },
+
+  deleteTournament: async (tournamentId: string) => {
+    await deleteDoc(doc(db, "tournaments", tournamentId));
   }
 };
