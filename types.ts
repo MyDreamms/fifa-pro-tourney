@@ -41,6 +41,7 @@ export interface Tournament {
   id: string;
   name: string;
   status: 'draft' | 'active' | 'completed';
+  selectionMode: 'spin' | 'manual'; // NEW PROPERTY
   participantIds: string[]; // Must be 5 IDs
   currentWeek: number;
   matches: Match[];

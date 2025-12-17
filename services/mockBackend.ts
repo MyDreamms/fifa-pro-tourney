@@ -165,7 +165,7 @@ export const teamService = {
 
 // --- Tournament Logic Services ---
 export const tournamentService = {
-  create: async (name: string, participantIds: string[], firstWeekByeId?: string) => {
+  create: async (name: string, participantIds: string[], firstWeekByeId?: string, selectionMode: 'spin' | 'manual' = 'spin') => {
     if (participantIds.length !== 5) throw new Error('Tam olarak 5 oyuncu seçilmelidir.');
     
     let ids = [...participantIds];
@@ -222,6 +222,7 @@ export const tournamentService = {
       id: 'tourney_' + Date.now(),
       name,
       status: 'active',
+      selectionMode,
       participantIds: ids, // Store the shuffled/ordered IDs
       currentWeek: 1,
       matches,
@@ -235,6 +236,39 @@ export const tournamentService = {
 
   getTournamentsSync: () => {
     return cachedTournaments;
+  },
+
+  // Manual Team Selection
+  updateMatchTeam: async (tournamentId: string, matchId: string, side: 'home' | 'away', teamId: number) => {
+    const tRef = doc(db, "tournaments", tournamentId);
+    const tSnap = await getDoc(tRef);
+    if (!tSnap.exists()) return;
+
+    const t = tSnap.data() as Tournament;
+    const matches = [...t.matches];
+    const matchIndex = matches.findIndex(m => m.id === matchId);
+    if (matchIndex === -1) return;
+
+    const match = matches[matchIndex];
+    const playerId = side === 'home' ? match.homePlayerId : match.awayPlayerId;
+    const oldTeamId = side === 'home' ? match.homeTeamId : match.awayTeamId;
+
+    // Update Match
+    if (side === 'home') match.homeTeamId = teamId;
+    else match.awayTeamId = teamId;
+
+    // Update History
+    const teamHistory = { ...t.teamHistory };
+    if (!teamHistory[playerId]) teamHistory[playerId] = [];
+    
+    // Remove old team if exists (in case user changed mind)
+    if (oldTeamId) {
+        teamHistory[playerId] = teamHistory[playerId].filter(id => id !== oldTeamId);
+    }
+    // Add new team
+    teamHistory[playerId].push(teamId);
+
+    await updateDoc(tRef, { matches, teamHistory });
   },
 
   performDraw: async (tournamentId: string, week: number) => {

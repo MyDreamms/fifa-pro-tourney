@@ -459,6 +459,7 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [availableUsers, setAvailableUsers] = useState<User[]>([]);
   const [byePlayerId, setByePlayerId] = useState<string>("");
+  const [selectionMode, setSelectionMode] = useState<'spin' | 'manual'>('spin'); // NEW STATE
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -485,7 +486,7 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
     const autoName = `${tournamentCount + 1}. Sezon`;
     
     try {
-      await tournamentService.create(autoName, selectedUsers, byePlayerId || undefined);
+      await tournamentService.create(autoName, selectedUsers, byePlayerId || undefined, selectionMode);
       onClose();
     } catch (e: any) {
       alert(e.message);
@@ -506,7 +507,7 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
         <div className="p-6 space-y-4">
           <div>
             <label className="block text-gray-400 text-sm mb-2">5 Oyuncu Seç ({selectedUsers.length}/5)</label>
-            <div className="max-h-60 overflow-y-auto space-y-2 border border-gray-700 p-2 rounded bg-fifa-dark">
+            <div className="max-h-40 overflow-y-auto space-y-2 border border-gray-700 p-2 rounded bg-fifa-dark">
               {availableUsers.map(u => (
                 <div 
                   key={u.id} 
@@ -520,6 +521,25 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
               ))}
             </div>
             {availableUsers.length < 5 && <p className="text-red-400 text-xs mt-2 bg-red-900/20 p-2 rounded">Yeterli kullanıcı yok. Farklı tarayıcılardan kayıt olun.</p>}
+          </div>
+
+          {/* Selection Mode Toggle */}
+          <div>
+              <label className="block text-gray-400 text-xs uppercase font-bold mb-2">Kura Yöntemi</label>
+              <div className="grid grid-cols-2 gap-2">
+                  <button 
+                      onClick={() => setSelectionMode('spin')}
+                      className={`p-2 rounded border text-sm font-bold transition ${selectionMode === 'spin' ? 'bg-purple-600 border-purple-400 text-white' : 'bg-gray-800 border-gray-600 text-gray-400 hover:bg-gray-700'}`}
+                  >
+                      🎰 Otomatik (Spin)
+                  </button>
+                  <button 
+                      onClick={() => setSelectionMode('manual')}
+                      className={`p-2 rounded border text-sm font-bold transition ${selectionMode === 'manual' ? 'bg-blue-600 border-blue-400 text-white' : 'bg-gray-800 border-gray-600 text-gray-400 hover:bg-gray-700'}`}
+                  >
+                      ✍️ Manuel Seçim
+                  </button>
+              </div>
           </div>
 
           {/* Bay Geçme Opsiyonu */}
@@ -536,7 +556,6 @@ const CreateModal = ({ onClose, tournamentCount }: { onClose: () => void, tourna
                           <option key={u.id} value={u.id}>{u.username}</option>
                       ))}
                   </select>
-                  <p className="text-[10px] text-gray-500 mt-1">Seçim yapmazsanız sistem rastgele bir oyuncuyu bay geçer.</p>
               </div>
           )}
         </div>

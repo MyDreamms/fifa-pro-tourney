@@ -5,7 +5,7 @@ import { tournamentService, authService, teamService, eventBus } from '../servic
 import SpinWheel from '../components/SpinWheel';
 
 // --- Match Card Component ---
-const MatchCard = ({ match, tournamentId, homeUser, awayUser, homeTeam, awayTeam, isDrawDone, spinState, isCurrentWeek, readOnlyMode = false, tournamentStatus }: any) => {
+const MatchCard = ({ match, tournamentId, homeUser, awayUser, homeTeam, awayTeam, isDrawDone, spinState, isCurrentWeek, readOnlyMode = false, tournamentStatus, selectionMode, allTeams }: any) => {
     const [homeScore, setHomeScore] = useState(match.homeScore ?? 0);
     const [awayScore, setAwayScore] = useState(match.awayScore ?? 0);
     const [isModified, setIsModified] = useState(false);
@@ -20,6 +20,13 @@ const MatchCard = ({ match, tournamentId, homeUser, awayUser, homeTeam, awayTeam
         if (homeScore < 0 || awayScore < 0) return;
         tournamentService.updateMatch(tournamentId, match.id, homeScore, awayScore);
         setIsModified(false);
+    };
+
+    const handleManualTeamSelect = async (side: 'home' | 'away', teamIdStr: string) => {
+        const teamId = parseInt(teamIdStr);
+        if(!isNaN(teamId)) {
+            await tournamentService.updateMatchTeam(tournamentId, match.id, side, teamId);
+        }
     };
 
     // Determine if editing is allowed: 
@@ -40,6 +47,65 @@ const MatchCard = ({ match, tournamentId, homeUser, awayUser, homeTeam, awayTeam
         setIsModified(true);
     };
 
+    // Helper to render the Team part (SpinWheel or Dropdown)
+    const renderTeamSection = (player: User | undefined, team: Team | undefined, side: 'home' | 'away') => {
+        const isSpinning = spinState[side === 'home' ? match.homePlayerId : match.awayPlayerId];
+        const isAutoSpinMode = selectionMode === 'spin';
+        const teamId = team?.id;
+
+        // Visual for "Team Selected" (Reuse SpinWheel Result Card Look)
+        if (teamId) {
+             // In manual mode, allow clicking to re-select (change team)
+             const canChange = selectionMode === 'manual' && canEdit && !match.isPlayed;
+             
+             return (
+                 <div className="w-full h-24 flex items-center justify-center relative group/team">
+                    <SpinWheel 
+                        isSpinning={false} 
+                        targetTeamId={teamId} 
+                        onComplete={() => {}} 
+                    />
+                    {canChange && (
+                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover/team:opacity-100 transition cursor-pointer" onClick={() => handleManualTeamSelect(side, '0')}>
+                             <span className="text-xs font-bold text-white bg-gray-800 px-2 py-1 rounded border border-gray-600">Değiştir</span>
+                         </div>
+                    )}
+                 </div>
+             )
+        }
+
+        // Logic for "No Team Selected"
+        if (isAutoSpinMode) {
+             return (
+                <div className="w-full h-24 flex items-center justify-center">
+                    <SpinWheel 
+                        isSpinning={isSpinning || (!teamId && !isDrawDone && isCurrentWeek && !readOnlyMode)} 
+                        targetTeamId={teamId} 
+                        onComplete={() => {}} 
+                    />
+                </div>
+             );
+        } else {
+             // Manual Mode: Show Dropdown
+             if (!canEdit) return <div className="text-gray-500 text-xs mt-4">Seçilmedi</div>;
+
+             return (
+                 <div className="w-full h-24 flex items-center justify-center">
+                     <select 
+                        className="bg-fifa-dark border border-gray-600 rounded p-2 text-xs w-full max-w-[120px] text-white focus:border-fifa-accent outline-none"
+                        onChange={(e) => handleManualTeamSelect(side, e.target.value)}
+                        value=""
+                     >
+                         <option value="" disabled>Takım Seç ▼</option>
+                         {allTeams && allTeams.map((t: Team) => (
+                             <option key={t.id} value={t.id}>{t.name}</option>
+                         ))}
+                     </select>
+                 </div>
+             )
+        }
+    };
+
     return (
         <div className="bg-fifa-card p-3 rounded-lg border border-gray-700 flex flex-col items-stretch relative overflow-hidden group shadow-md hover:border-gray-600 transition-colors">
             {/* Platform Badge */}
@@ -56,19 +122,13 @@ const MatchCard = ({ match, tournamentId, homeUser, awayUser, homeTeam, awayTeam
                          <span className="font-bold text-xs truncate max-w-[70px]">{homeUser?.username}</span>
                          <img src={homeUser?.avatar} className="w-8 h-8 rounded-full border border-fifa-accent shadow-sm object-cover" />
                     </div>
-                    
-                    <div className="w-full h-24 flex items-center justify-center">
-                        <SpinWheel 
-                            isSpinning={spinState[match.homePlayerId] || (!match.homeTeamId && !isDrawDone && isCurrentWeek && !readOnlyMode)} 
-                            targetTeamId={match.homeTeamId} 
-                            onComplete={() => {}} 
-                        />
-                    </div>
+                    {renderTeamSection(homeUser, homeTeam, 'home')}
                 </div>
 
                 {/* Score Controls */}
                 <div className="flex flex-col items-center justify-center px-1 pt-4 min-w-[80px]">
-                     {(isDrawDone || match.homeTeamId) ? (
+                     {/* Show scores IF teams are selected OR if it's played */}
+                     {(match.homeTeamId && match.awayTeamId) ? (
                         <div className="flex flex-col items-center space-y-2 w-full">
                              <div className="flex items-center justify-center space-x-2 w-full">
                                 {/* Home Score Block */}
@@ -143,13 +203,7 @@ const MatchCard = ({ match, tournamentId, homeUser, awayUser, homeTeam, awayTeam
                          <span className="font-bold text-xs truncate max-w-[70px] mr-2">{awayUser?.username}</span>
                          <img src={awayUser?.avatar} className="w-8 h-8 rounded-full border border-red-500 shadow-sm ml-0 object-cover" />
                     </div>
-                     <div className="w-full h-24 flex items-center justify-center">
-                        <SpinWheel 
-                            isSpinning={spinState[match.awayPlayerId] || (!match.awayTeamId && !isDrawDone && isCurrentWeek && !readOnlyMode)} 
-                            targetTeamId={match.awayTeamId} 
-                            onComplete={() => {}} 
-                        />
-                    </div>
+                    {renderTeamSection(awayUser, awayTeam, 'away')}
                 </div>
             </div>
         </div>
@@ -276,12 +330,17 @@ export const TournamentDetail = () => {
             <span className="bg-fifa-dark px-2 py-1 rounded border border-gray-700 uppercase">{tournament.status === 'active' ? 'Devam Ediyor' : 'Tamamlandı'}</span>
             <span className="text-gray-500">|</span>
             <span className="text-fifa-accent font-bold text-lg">{tournament.currentWeek}. Hafta</span>
+            <span className="text-gray-500">|</span>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded border ${tournament.selectionMode === 'manual' ? 'bg-blue-900/50 text-blue-300 border-blue-500/30' : 'bg-purple-900/50 text-purple-300 border-purple-500/30'}`}>
+                {tournament.selectionMode === 'manual' ? 'Manuel Seçim' : 'Otomatik Kura'}
+            </span>
           </div>
         </div>
         
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-2 justify-center md:justify-end">
-          {!isCurrentWeekDrawDone && tournament.status === 'active' && activeTab === 'arena' && (
+          {/* HIDE DRAW BUTTON IF MANUAL MODE */}
+          {!isCurrentWeekDrawDone && tournament.status === 'active' && activeTab === 'arena' && tournament.selectionMode !== 'manual' && (
              <button onClick={handleDraw} className="bg-fifa-purple hover:bg-purple-500 text-white font-bold px-4 py-2 md:px-6 md:py-3 rounded shadow-lg shadow-purple-500/30 animate-pulse text-sm md:text-base flex items-center">
                 <span className="text-xl mr-2">🎰</span> Kura Çek
              </button>
@@ -328,6 +387,8 @@ export const TournamentDetail = () => {
                             spinState={spinState}
                             isCurrentWeek={true}
                             tournamentStatus={tournament.status}
+                            selectionMode={tournament.selectionMode}
+                            allTeams={teams}
                         />
                     ))}
                     {currentWeekMatches.length === 0 && <div className="p-8 text-center text-gray-500">Bu hafta maç yok.</div>}
@@ -415,6 +476,8 @@ export const TournamentDetail = () => {
                                     isCurrentWeek={isCurrent}
                                     readOnlyMode={tournament.status === 'completed'} // Only read-only if tournament is over
                                     tournamentStatus={tournament.status}
+                                    selectionMode={tournament.selectionMode}
+                                    allTeams={teams}
                                 />
                             ))}
                          </div>
